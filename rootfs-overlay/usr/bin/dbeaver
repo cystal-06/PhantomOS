@@ -1,0 +1,9 @@
+#!/bin/sh
+DBEAVER_BIN="/opt/backend/dbeaver/dbeaver"
+if [ ! -x "${DBEAVER_BIN}" ]; then
+    echo "[-] DBeaver CE not mounted at /opt/backend/dbeaver. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+export DISPLAY="${DISPLAY:-:0}"
+mkdir -p /tmp/dbeaver-workspace /tmp/dbeaver-config
+exec "${DBEAVER_BIN}" -data /tmp/dbeaver-workspace -configuration /tmp/dbeaver-config "$@"

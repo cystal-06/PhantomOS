@@ -1,0 +1,4 @@
+#!/bin/sh
+BIN="/opt/backend/bin/vegeta"
+[ -x "${BIN}" ] || { echo "[-] vegeta not mounted at /opt/backend/bin/vegeta" >&2; exit 1; }
+exec "${BIN}" "$@"

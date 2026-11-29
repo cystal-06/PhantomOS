@@ -1,0 +1,20 @@
+#!/bin/sh
+# Arch-style multi-pane QA & Backend tmux workspace
+SESSION="phantom-lab"
+SHELL_BIN="/bin/zsh"
+[ -x "${SHELL_BIN}" ] || SHELL_BIN="/bin/bash"
+[ -x "${SHELL_BIN}" ] || SHELL_BIN="/bin/sh"
+
+if ! command -v tmux >/dev/null 2>&1; then
+    exec "${SHELL_BIN}" -l
+fi
+
+if tmux has-session -t "${SESSION}" 2>/dev/null; then
+    exec tmux attach-session -t "${SESSION}"
+fi
+
+tmux new-session -d -s "${SESSION}" -n "qa-lab" "${SHELL_BIN} -l"
+tmux split-window -h -t "${SESSION}:0" "htop"
+tmux split-window -v -t "${SESSION}:0.1" "sh -c 'phantom-backend status; redis-cli ping 2>/dev/null || true; echo \"--- Tools: k6, vegeta, ab, hyperfine, nmap, strace, lsof, ss/net, zsh ---\"; ${SHELL_BIN} -l'"
+tmux select-pane -t "${SESSION}:0.0"
+exec tmux attach-session -t "${SESSION}"

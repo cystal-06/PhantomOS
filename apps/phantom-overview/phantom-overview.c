@@ -20,7 +20,7 @@
 #endif
 
 #define PID_FILE   "/tmp/.phantom-overview.pid"
-#define MAX_APPS   16
+#define MAX_APPS   32
 #define MAX_WS     8
 #define MAX_WINS   32
 #define ICON_DIR48 "/usr/share/icons/PhantomGNOME/48x48"
@@ -575,9 +575,15 @@ static void init_apps(OverviewApp *app) {
         { "Settings",       "System & Wi-Fi",     "apps", "preferences-system",      "Settings",    "/usr/bin/phantom-settings", 1 },
         { "Backend Lab",    "Server & Dev TUI",   "apps", "system-software-install", "Backend Lab", "xterm -u8 -bg \"#181825\" -fg \"#cdd6f4\" -title \"Backend Lab\" -e /opt/tui-menu/menu.sh", 1 },
         { "Postman",        "API Platform",       "apps", "web-browser",             "Postman",     "/usr/bin/postman", 0 },
+        { "Bruno",          "Local API Client",   "apps", "web-browser",             "Bruno",       "/usr/bin/bruno", 0 },
         { "Apache JMeter",  "API Stress Test",    "apps", "system-software-install", "JMeter",      "/usr/bin/jmeter", 0 },
         { "DB Browser",     "SQLite RAM DB GUI",  "apps", "system-database",         "DB Browser",  "/usr/bin/sqlitebrowser", 0 },
+        { "DBeaver CE",     "Universal SQL/DB",   "apps", "system-database",         "DBeaver",     "/usr/bin/dbeaver", 0 },
+        { "PostgreSQL",     "RAM DB Console",     "apps", "system-database",         "PostgreSQL",  "xterm -u8 -bg \"#141724\" -fg \"#cdd6f4\" -title \"PostgreSQL (:5432)\" -e sh -c \"phantom-pg start && phantom-pg psql\"", 0 },
         { "Wireshark",      "Packet Sniffer GUI", "apps", "network-analyzer",        "Wireshark",   "/usr/bin/wireshark", 0 },
+        { "mitmweb",        "HTTP Proxy GUI",     "apps", "network-proxy",           "mitmproxy",   "/usr/bin/phantom-mitmweb-gui", 0 },
+        { "Net Scanner",    "iftop & Net Tools",  "apps", "utilities-network-scan",  "iftop",       "xterm -u8 -bg \"#141724\" -fg \"#cdd6f4\" -title \"Network Monitor (iftop)\" -e sh -c \"sudo -n iftop || iftop || sh\"", 0 },
+        { "Arch Tmux Lab",  "zsh + tmux QA",      "apps", "utilities-tmux",          "tmux",        "xterm -u8 -bg \"#141724\" -fg \"#cdd6f4\" -title \"Arch QA Lab (tmux + zsh)\" -e /usr/bin/phantom-tmux-lab", 0 },
         { "Log Out",        "End X11 Session",    "places", "user-desktop",          "",            "sh -c 'killall -TERM fluxbox 2>/dev/null; sleep 1; killall -KILL fluxbox 2>/dev/null'", 0 },
         { "Power Off",      "Shutdown Machine",   "places", "user-trash",            "",            "sudo -n /sbin/poweroff", 0 },
     };

@@ -1,0 +1,22 @@
+#!/bin/sh
+BIN="/opt/backend/mitmproxy/mitmweb"
+if [ ! -x "${BIN}" ]; then
+    echo "[-] mitmweb not mounted at /opt/backend/mitmproxy." >&2
+    exit 1
+fi
+PID_FILE="/tmp/.phantom-mitmweb.pid"
+LOG_FILE="/var/log/backend/mitmweb.log"
+mkdir -p /var/log/backend /tmp/mitmproxy-conf
+if [ ! -f "${PID_FILE}" ] || ! kill -0 "$(cat "${PID_FILE}" 2>/dev/null || echo 0)" 2>/dev/null; then
+    nohup "${BIN}" --set confdir=/tmp/mitmproxy-conf \
+        --listen-host 127.0.0.1 --listen-port 8082 \
+        --web-host 127.0.0.1 --web-port 8081 \
+        --no-web-open-browser >"${LOG_FILE}" 2>&1 &
+    echo $! > "${PID_FILE}"
+    sleep 1
+fi
+if [ -n "${DISPLAY:-}" ] && [ -x /usr/bin/firefox ]; then
+    exec /usr/bin/firefox "http://127.0.0.1:8081"
+else
+    echo "[+] mitmweb GUI: http://127.0.0.1:8081 (HTTP Proxy: 127.0.0.1:8082)"
+fi

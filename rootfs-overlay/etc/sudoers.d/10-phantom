@@ -6,4 +6,4 @@ Defaults passwd_timeout=5, timestamp_timeout=15
 %sudo ALL=(ALL:ALL) ALL
 
 # Desktop session power, network & packet capture controls for sudo users
-%sudo ALL=(ALL) NOPASSWD: /sbin/reboot, /sbin/poweroff, /sbin/halt, /usr/libexec/phantom-net, /usr/libexec/phantom-wireshark, /usr/bin/tcpdump
+%sudo ALL=(ALL) NOPASSWD: /sbin/reboot, /sbin/poweroff, /sbin/halt, /usr/libexec/phantom-net, /usr/libexec/phantom-wireshark, /usr/bin/tcpdump, /usr/bin/iftop, /usr/sbin/iftop, /usr/bin/iotop, /usr/sbin/iotop, /usr/bin/nmap, /usr/bin/phantom-pg, /usr/sbin/nginx, /usr/sbin/haproxy

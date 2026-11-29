@@ -1,0 +1,4 @@
+#!/bin/sh
+BIN="/opt/backend/bin/hyperfine"
+[ -x "${BIN}" ] || { echo "[-] hyperfine not mounted at /opt/backend/bin/hyperfine" >&2; exit 1; }
+exec "${BIN}" "$@"

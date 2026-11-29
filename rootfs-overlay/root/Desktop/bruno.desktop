@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bruno
+Comment=Fast Local-First API Client
+Exec=bruno
+Icon=/opt/backend/bruno/bruno.png
+Terminal=false
+Categories=Development;Network;

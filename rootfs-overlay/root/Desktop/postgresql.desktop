@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PostgreSQL (:5432)
+Comment=PostgreSQL RAM Disk Database Console
+Exec=xterm -u8 -bg "#141724" -fg "#cdd6f4" -title "PostgreSQL RAM DB (:5432)" -e sh -c "phantom-pg start && phantom-pg psql"
+Icon=system-database
+Terminal=false
+Categories=Development;Database;

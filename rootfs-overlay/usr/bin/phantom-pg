@@ -1,0 +1,68 @@
+#!/bin/sh
+# On-demand PostgreSQL manager using RAM Disk (/var/lib/data/pgdata)
+PG_DATA="/var/lib/data/pgdata"
+PG_LOG="/var/log/backend/postgresql.log"
+
+if [ "$(id -u)" -ne 0 ] && [ "${1:-status}" != "psql" ] && [ "${1:-status}" != "status" ] && [ "${1:-status}" != "bench" ]; then
+    exec sudo -n /usr/bin/phantom-pg "$@"
+fi
+
+run_as_pg() {
+    su -s /bin/sh postgres -c "LANG=C LC_ALL=C $1"
+}
+
+init_if_needed() {
+    mkdir -p "${PG_DATA}" /var/log/backend /var/run/postgresql
+    chown -R postgres:postgres "${PG_DATA}" /var/run/postgresql
+    chmod 0700 "${PG_DATA}"
+    if [ ! -f "${PG_DATA}/PG_VERSION" ]; then
+        echo "[+] Initializing PostgreSQL RAM Disk cluster (${PG_DATA})..."
+        run_as_pg "/usr/bin/initdb -D '${PG_DATA}' --locale=C --encoding=UTF8 --auth=trust -U postgres >/dev/null" || return 1
+        echo "listen_addresses = '127.0.0.1'" >> "${PG_DATA}/postgresql.conf"
+        echo "unix_socket_directories = '/var/run/postgresql,/tmp'" >> "${PG_DATA}/postgresql.conf"
+    fi
+}
+
+case "${1:-status}" in
+    start)
+        init_if_needed
+        if run_as_pg "/usr/bin/pg_ctl -D '${PG_DATA}' status >/dev/null 2>&1"; then
+            echo "[+] PostgreSQL already running on 127.0.0.1:5432"
+            exit 0
+        fi
+        touch "${PG_LOG}"
+        chown postgres:postgres "${PG_LOG}"
+        run_as_pg "/usr/bin/pg_ctl -D '${PG_DATA}' -l '${PG_LOG}' -w start"
+        run_as_pg "/usr/bin/createdb -U postgres phantom 2>/dev/null || true"
+        echo "[+] PostgreSQL ready: postgresql://postgres@127.0.0.1:5432/phantom"
+        ;;
+    stop)
+        if [ -f "${PG_DATA}/PG_VERSION" ]; then
+            run_as_pg "/usr/bin/pg_ctl -D '${PG_DATA}' -m fast stop || true"
+        fi
+        ;;
+    restart)
+        "$0" stop
+        "$0" start
+        ;;
+    status)
+        if command -v pg_isready >/dev/null 2>&1 && pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1; then
+            echo "[+] PostgreSQL UP (127.0.0.1:5432, DB: phantom)"
+        else
+            echo "[i] PostgreSQL DOWN (run: phantom-pg start)"
+        fi
+        ;;
+    psql)
+        "$0" start >/dev/null 2>&1 || true
+        exec psql -h 127.0.0.1 -U postgres -d phantom
+        ;;
+    bench)
+        "$0" start >/dev/null 2>&1 || true
+        pgbench -i -h 127.0.0.1 -U postgres phantom
+        exec pgbench -h 127.0.0.1 -U postgres -c 10 -T 5 phantom
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status|psql|bench}"
+        exit 1
+        ;;
+esac

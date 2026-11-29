@@ -7,12 +7,18 @@
   [end]
   [submenu] (  Backend Lab  )
     [exec] (  Backend Test Console  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "Backend Lab" -e /opt/tui-menu/menu.sh}
+    [exec] (  Arch Tmux Lab (zsh + htop)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "Arch QA Lab" -e /usr/bin/phantom-tmux-lab}
     [exec] (  Start Backend API (:8080)  ) {phantom-backend start}
     [exec] (  Postman  ) {postman}
+    [exec] (  Bruno (Local API Client)  ) {bruno}
     [exec] (  Apache JMeter (GUI)  ) {jmeter}
+    [exec] (  mitmweb (HTTP Proxy GUI)  ) {phantom-mitmweb-gui}
     [exec] (  DB Browser (SQLite GUI)  ) {sqlitebrowser}
-    [exec] (  Wireshark (Packet Sniffer GUI)  ) {wireshark}
+    [exec] (  DBeaver CE (Universal DB GUI)  ) {dbeaver}
+    [exec] (  PostgreSQL Console (:5432)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "PostgreSQL (:5432)" -e sh -c "phantom-pg start && phantom-pg psql"}
     [exec] (  Redis CLI (127.0.0.1:6379)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "Redis CLI" -e redis-cli}
+    [exec] (  Wireshark (Packet Sniffer GUI)  ) {wireshark}
+    [exec] (  Network Monitor (iftop)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "iftop" -e sh -c "sudo -n iftop || iftop"}
     [exec] (  System Monitor (GUI)  ) {phantom-monitor}
     [exec] (  System Monitor (htop)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "System Monitor" -e htop}
   [end]

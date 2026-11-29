@@ -252,6 +252,33 @@ WIRESHARK_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"
   <path d="M 46 78 C 46 52 62 36 78 32 C 70 49 72 65 81 78 Z" fill="#99c1f1" fill-opacity="0.45"/>
 </svg>"""
 
+PROXY_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="113" rx="42" ry="6" fill="#000000" fill-opacity="0.24"/>
+  <rect x="16" y="20" width="96" height="88" rx="18" fill="#c64600"/>
+  <rect x="16" y="16" width="96" height="86" rx="18" fill="#e66100"/>
+  <path d="M 34 46 L 86 46 L 74 34 M 94 72 L 42 72 L 54 84" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>"""
+
+TMUX_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="113" rx="44" ry="6" fill="#000000" fill-opacity="0.24"/>
+  <rect x="14" y="22" width="100" height="84" rx="14" fill="#1e1e2e"/>
+  <rect x="14" y="18" width="100" height="84" rx="14" fill="#24273a" stroke="#45475a" stroke-width="2"/>
+  <line x1="64" y1="22" x2="64" y2="90" stroke="#57e389" stroke-width="4"/>
+  <line x1="64" y1="56" x2="110" y2="56" stroke="#57e389" stroke-width="4"/>
+  <rect x="14" y="88" width="100" height="14" rx="4" fill="#2ec27e"/>
+  <text x="26" y="45" fill="#cdd6f4" font-size="16" font-weight="bold" font-family="monospace">zsh</text>
+</svg>"""
+
+NETSCAN_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="113" rx="42" ry="6" fill="#000000" fill-opacity="0.24"/>
+  <circle cx="64" cy="60" r="44" fill="#1b4965"/>
+  <circle cx="64" cy="60" r="38" fill="#0f2940" stroke="#57e389" stroke-width="3"/>
+  <circle cx="64" cy="60" r="24" fill="none" stroke="#2ec27e" stroke-width="2" stroke-opacity="0.6"/>
+  <circle cx="64" cy="60" r="10" fill="none" stroke="#2ec27e" stroke-width="2" stroke-opacity="0.6"/>
+  <line x1="64" y1="60" x2="92" y2="38" stroke="#57e389" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="80" cy="48" r="5" fill="#f66151"/>
+</svg>"""
+
 ICONS = [
     ("apps", "preferences-system", SETTINGS_SVG),
     ("apps", "system-file-manager", FILES_SVG),
@@ -263,6 +290,9 @@ ICONS = [
     ("apps", "system-software-install", BACKEND_SVG),
     ("apps", "system-database", DATABASE_SVG),
     ("apps", "network-analyzer", WIRESHARK_SVG),
+    ("apps", "network-proxy", PROXY_SVG),
+    ("apps", "utilities-tmux", TMUX_SVG),
+    ("apps", "utilities-network-scan", NETSCAN_SVG),
     ("places", "folder", FILES_SVG),
     ("places", "user-home", HOME_FOLDER_SVG),
     ("places", "user-desktop", DESKTOP_FOLDER_SVG),

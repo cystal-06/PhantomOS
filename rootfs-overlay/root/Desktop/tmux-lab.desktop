@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Arch Tmux Lab
+Comment=Multi-pane QA Workspace (tmux + zsh + htop + load tools)
+Exec=xterm -u8 -bg "#141724" -fg "#cdd6f4" -title "Arch QA Lab (tmux + zsh)" -e /usr/bin/phantom-tmux-lab
+Icon=utilities-tmux
+Terminal=false
+Categories=System;Development;

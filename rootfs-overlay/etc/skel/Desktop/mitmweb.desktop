@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=mitmweb Proxy
+Comment=Interactive HTTPS/HTTP Proxy Web GUI (:8082 -> UI :8081)
+Exec=phantom-mitmweb-gui
+Icon=network-proxy
+Terminal=false
+Categories=Network;Development;

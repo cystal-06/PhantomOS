@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DBeaver CE
+Comment=Universal Database Tool (SQLite, PostgreSQL, Redis)
+Exec=dbeaver
+Icon=/opt/backend/dbeaver/dbeaver.png
+Terminal=false
+Categories=Development;Database;

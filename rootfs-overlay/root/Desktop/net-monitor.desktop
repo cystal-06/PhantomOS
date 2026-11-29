@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Net Monitor (iftop)
+Comment=Realtime Network Bandwidth & Connection Monitor
+Exec=xterm -u8 -bg "#141724" -fg "#cdd6f4" -title "Network Monitor (iftop)" -e sh -c "sudo -n iftop || iftop || sh"
+Icon=utilities-network-scan
+Terminal=false
+Categories=Network;Monitor;

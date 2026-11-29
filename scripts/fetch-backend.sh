@@ -31,6 +31,25 @@ XH_VER="v0.23.1"
 XH_TGZ="${DL_DIR}/xh-${XH_VER}-x86_64-unknown-linux-musl.tar.gz"
 XH_URL="https://github.com/ducaale/xh/releases/download/${XH_VER}/xh-${XH_VER}-x86_64-unknown-linux-musl.tar.gz"
 
+VEGETA_VER="v12.13.0"
+VEGETA_TGZ="${DL_DIR}/vegeta_${VEGETA_VER#v}_linux_amd64.tar.gz"
+VEGETA_URL="https://github.com/tsenart/vegeta/releases/download/${VEGETA_VER}/vegeta_${VEGETA_VER#v}_linux_amd64.tar.gz"
+
+HYPERFINE_VER="v2.0.0"
+HYPERFINE_TGZ="${DL_DIR}/hyperfine-${HYPERFINE_VER}-x86_64-unknown-linux-musl.tar.gz"
+HYPERFINE_URL="https://github.com/sharkdp/hyperfine/releases/download/${HYPERFINE_VER}/hyperfine-${HYPERFINE_VER}-x86_64-unknown-linux-musl.tar.gz"
+
+MITMPROXY_VER="12.3.1"
+MITMPROXY_TGZ="${DL_DIR}/mitmproxy-${MITMPROXY_VER}-linux-x86_64.tar.gz"
+MITMPROXY_URL="https://downloads.mitmproxy.org/${MITMPROXY_VER}/mitmproxy-${MITMPROXY_VER}-linux-x86_64.tar.gz"
+
+BRUNO_VER="4.4.0"
+BRUNO_APPIMAGE="${DL_DIR}/bruno_${BRUNO_VER}_x86_64_linux.AppImage"
+BRUNO_URL="https://github.com/usebruno/bruno/releases/download/v${BRUNO_VER}/bruno_${BRUNO_VER}_x86_64_linux.AppImage"
+
+DBEAVER_TGZ="${DL_DIR}/dbeaver-ce-latest-linux.gtk.x86_64.tar.gz"
+DBEAVER_URL="https://dbeaver.io/files/dbeaver-ce-latest-linux.gtk.x86_64.tar.gz"
+
 SQLITEBROWSER_VER="v3.13.1"
 SQLITEBROWSER_APPIMAGE="${DL_DIR}/DB.Browser.for.SQLite-${SQLITEBROWSER_VER}-x86.64-v2.AppImage"
 SQLITEBROWSER_URL="https://github.com/sqlitebrowser/sqlitebrowser/releases/download/${SQLITEBROWSER_VER}/DB.Browser.for.SQLite-${SQLITEBROWSER_VER}-x86.64-v2.AppImage"
@@ -112,6 +131,11 @@ fetch_cached "${JMETER_TGZ}" "Apache JMeter ${JMETER_VER}" "${JMETER_URLS[@]}"
 fetch_cached "${POSTMAN_TGZ}" "Postman (Linux x64)" "${POSTMAN_URL}"
 fetch_cached "${K6_TGZ}" "Grafana k6 ${K6_VER}" "${K6_URL}"
 fetch_cached "${XH_TGZ}" "xh ${XH_VER} API CLI" "${XH_URL}"
+fetch_cached "${VEGETA_TGZ}" "Vegeta ${VEGETA_VER}" "${VEGETA_URL}"
+fetch_cached "${HYPERFINE_TGZ}" "hyperfine ${HYPERFINE_VER}" "${HYPERFINE_URL}"
+fetch_cached "${MITMPROXY_TGZ}" "mitmproxy ${MITMPROXY_VER}" "${MITMPROXY_URL}"
+fetch_cached "${BRUNO_APPIMAGE}" "Bruno ${BRUNO_VER}" "${BRUNO_URL}"
+fetch_cached "${DBEAVER_TGZ}" "DBeaver CE (Linux x64)" "${DBEAVER_URL}"
 fetch_cached "${SQLITEBROWSER_APPIMAGE}" "DB Browser for SQLite ${SQLITEBROWSER_VER}" "${SQLITEBROWSER_URL}"
 fetch_cached "${WIRESHARK_APPIMAGE}" "Wireshark ${WIRESHARK_VER}" "${WIRESHARK_URL}"
 fetch_cached "${SQLITE_JDBC_JAR}" "SQLite JDBC ${SQLITE_JDBC_VER}" \
@@ -151,9 +175,15 @@ mv "${STAGE_DIR}/Postman" "${STAGE_DIR}/postman"
 
 extract_appimage "${SQLITEBROWSER_APPIMAGE}" "${STAGE_DIR}/sqlitebrowser" "DB Browser for SQLite ${SQLITEBROWSER_VER}"
 extract_appimage "${WIRESHARK_APPIMAGE}" "${STAGE_DIR}/wireshark" "Wireshark ${WIRESHARK_VER}"
-rm -rf "${STAGE_DIR}/wireshark/usr/share/doc" "${STAGE_DIR}/sqlitebrowser/usr/share/doc"
+extract_appimage "${BRUNO_APPIMAGE}" "${STAGE_DIR}/bruno" "Bruno ${BRUNO_VER}"
+rm -rf "${STAGE_DIR}/wireshark/usr/share/doc" "${STAGE_DIR}/sqlitebrowser/usr/share/doc" "${STAGE_DIR}/bruno/usr/share/doc"
 
-echo "[+] Installing k6 (${K6_VER}) & xh (${XH_VER})..."
+echo "[+] Extracting DBeaver CE & mitmproxy ${MITMPROXY_VER}..."
+tar -xzf "${DBEAVER_TGZ}" -C "${STAGE_DIR}"
+mkdir -p "${STAGE_DIR}/mitmproxy"
+tar -xzf "${MITMPROXY_TGZ}" -C "${STAGE_DIR}/mitmproxy"
+
+echo "[+] Installing k6 (${K6_VER}), xh (${XH_VER}), vegeta (${VEGETA_VER}), hyperfine (${HYPERFINE_VER})..."
 mkdir -p "${STAGE_DIR}/bin" "${STAGE_DIR}/app/lib" "${STAGE_DIR}/plans"
 tar -xzf "${K6_TGZ}" -C "${STAGE_DIR}" "k6-${K6_VER}-linux-amd64/k6"
 mv "${STAGE_DIR}/k6-${K6_VER}-linux-amd64/k6" "${STAGE_DIR}/bin/k6"
@@ -162,6 +192,9 @@ rmdir "${STAGE_DIR}/k6-${K6_VER}-linux-amd64"
 tar -xzf "${XH_TGZ}" -C "${STAGE_DIR}" "xh-${XH_VER}-x86_64-unknown-linux-musl/xh"
 mv "${STAGE_DIR}/xh-${XH_VER}-x86_64-unknown-linux-musl/xh" "${STAGE_DIR}/bin/xh"
 rmdir "${STAGE_DIR}/xh-${XH_VER}-x86_64-unknown-linux-musl"
+
+tar -xzf "${VEGETA_TGZ}" -C "${STAGE_DIR}/bin" vegeta
+tar -xzf "${HYPERFINE_TGZ}" -C "${STAGE_DIR}/bin" --strip-components=1 "hyperfine-${HYPERFINE_VER}-x86_64-unknown-linux-musl/hyperfine"
 
 echo "[+] Compiling sample backend service (SQLite + Redis backed)..."
 cp "${SQLITE_JDBC_JAR}" "${STAGE_DIR}/app/lib/"

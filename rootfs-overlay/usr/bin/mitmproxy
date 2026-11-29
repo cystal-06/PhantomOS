@@ -1,0 +1,4 @@
+#!/bin/sh
+BIN="/opt/backend/mitmproxy/mitmproxy"
+[ -x "${BIN}" ] || { echo "[-] mitmproxy not mounted at /opt/backend/mitmproxy" >&2; exit 1; }
+exec "${BIN}" "$@"

@@ -1,0 +1,8 @@
+#!/bin/sh
+BRUNO_BIN="/opt/backend/bruno/bruno"
+if [ ! -x "${BRUNO_BIN}" ]; then
+    echo "[-] Bruno not mounted at /opt/backend/bruno. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+export DISPLAY="${DISPLAY:-:0}"
+exec "${BRUNO_BIN}" --no-sandbox --disable-gpu-sandbox "$@"

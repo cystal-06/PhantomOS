@@ -80,3 +80,8 @@ if [ -d "${TARGET_DIR}/etc/skel" ]; then
     mkdir -p "${TARGET_DIR}/etc/skel/Downloads" "${TARGET_DIR}/home/phantom"
     cp -a "${TARGET_DIR}/etc/skel/." "${TARGET_DIR}/home/phantom/"
 fi
+
+# Keep heavyweight lab servers on-demand (started via Backend Lab / phantom-pg)
+rm -f "${TARGET_DIR}/etc/init.d/S50postgresql" \
+      "${TARGET_DIR}/etc/init.d/S50nginx" \
+      "${TARGET_DIR}/etc/init.d/S50apache"
