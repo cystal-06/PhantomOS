@@ -3,7 +3,14 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILDROOT_DIR="${DIR}/buildroot-2024.02.1"
-DL_DIR="${BUILDROOT_DIR}/dl/backend"
+OUT_SQUASHFS="${BUILDROOT_DIR}/output/images/backend.squashfs"
+
+AVAIL_MB="$(df -Pm "${BUILDROOT_DIR}" | awk 'NR==2 {print $4}')"
+if [ "${AVAIL_MB:-0}" -lt 2500 ]; then
+    DL_DIR="/tmp/phantom-backend-dl"
+else
+    DL_DIR="${BUILDROOT_DIR}/dl/backend"
+fi
 
 JMETER_VER="5.6.3"
 JMETER_TGZ="${DL_DIR}/apache-jmeter-${JMETER_VER}.tgz"
@@ -24,7 +31,19 @@ XH_VER="v0.23.1"
 XH_TGZ="${DL_DIR}/xh-${XH_VER}-x86_64-unknown-linux-musl.tar.gz"
 XH_URL="https://github.com/ducaale/xh/releases/download/${XH_VER}/xh-${XH_VER}-x86_64-unknown-linux-musl.tar.gz"
 
-OUT_SQUASHFS="${BUILDROOT_DIR}/output/images/backend.squashfs"
+SQLITEBROWSER_VER="v3.13.1"
+SQLITEBROWSER_APPIMAGE="${DL_DIR}/DB.Browser.for.SQLite-${SQLITEBROWSER_VER}-x86.64-v2.AppImage"
+SQLITEBROWSER_URL="https://github.com/sqlitebrowser/sqlitebrowser/releases/download/${SQLITEBROWSER_VER}/DB.Browser.for.SQLite-${SQLITEBROWSER_VER}-x86.64-v2.AppImage"
+
+WIRESHARK_VER="4.6.9"
+WIRESHARK_APPIMAGE="${DL_DIR}/Wireshark-${WIRESHARK_VER}.glibc2.34-1_JB-x86_64.AppImage"
+WIRESHARK_URL="https://github.com/ryuuzaki42/Wireshark_AppImage/releases/download/${WIRESHARK_VER}/Wireshark-${WIRESHARK_VER}.glibc2.34-1_JB-x86_64.AppImage"
+
+SQLITE_JDBC_VER="3.47.1.0"
+SLF4J_VER="2.0.16"
+SQLITE_JDBC_JAR="${DL_DIR}/sqlite-jdbc-${SQLITE_JDBC_VER}.jar"
+SLF4J_API_JAR="${DL_DIR}/slf4j-api-${SLF4J_VER}.jar"
+SLF4J_NOP_JAR="${DL_DIR}/slf4j-nop-${SLF4J_VER}.jar"
 
 MKSQUASHFS="$(command -v mksquashfs || true)"
 if [ -x "${BUILDROOT_DIR}/output/host/bin/mksquashfs" ]; then
@@ -76,14 +95,35 @@ fetch_cached() {
     fi
 }
 
+extract_appimage() {
+    local img="$1" dest_dir="$2" label="$3"
+    local work_dir
+    work_dir="$(mktemp -d /tmp/phantom-appimg.XXXXXX)"
+    echo "[+] Extracting ${label}..."
+    chmod +x "${img}"
+    (cd "${work_dir}" && "${img}" --appimage-extract >/dev/null)
+    rm -rf "${dest_dir}"
+    mv "${work_dir}/squashfs-root" "${dest_dir}"
+    rm -rf "${work_dir}"
+}
+
 REFRESH_FLAG="${1:-}"
 fetch_cached "${JMETER_TGZ}" "Apache JMeter ${JMETER_VER}" "${JMETER_URLS[@]}"
 fetch_cached "${POSTMAN_TGZ}" "Postman (Linux x64)" "${POSTMAN_URL}"
 fetch_cached "${K6_TGZ}" "Grafana k6 ${K6_VER}" "${K6_URL}"
 fetch_cached "${XH_TGZ}" "xh ${XH_VER} API CLI" "${XH_URL}"
+fetch_cached "${SQLITEBROWSER_APPIMAGE}" "DB Browser for SQLite ${SQLITEBROWSER_VER}" "${SQLITEBROWSER_URL}"
+fetch_cached "${WIRESHARK_APPIMAGE}" "Wireshark ${WIRESHARK_VER}" "${WIRESHARK_URL}"
+fetch_cached "${SQLITE_JDBC_JAR}" "SQLite JDBC ${SQLITE_JDBC_VER}" \
+    "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/${SQLITE_JDBC_VER}/sqlite-jdbc-${SQLITE_JDBC_VER}.jar"
+fetch_cached "${SLF4J_API_JAR}" "SLF4J API ${SLF4J_VER}" \
+    "https://repo1.maven.org/maven2/org/slf4j/slf4j-api/${SLF4J_VER}/slf4j-api-${SLF4J_VER}.jar"
+fetch_cached "${SLF4J_NOP_JAR}" "SLF4J NOP ${SLF4J_VER}" \
+    "https://repo1.maven.org/maven2/org/slf4j/slf4j-nop/${SLF4J_VER}/slf4j-nop-${SLF4J_VER}.jar"
 
-STAGE_DIR="$(mktemp -d)"
-trap 'rm -rf "${STAGE_DIR}"' EXIT
+STAGE_DIR="$(mktemp -d /tmp/phantom-backend-stage.XXXXXX)"
+TMP_SQUASHFS="/tmp/backend.squashfs.tmp.$$"
+trap 'rm -rf "${STAGE_DIR}" "${TMP_SQUASHFS}"' EXIT
 
 echo "[+] Generating trimmed JRE via jlink..."
 JLINK_MODULES="java.base,java.compiler,java.datatransfer,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.sql.rowset,java.xml,jdk.charsets,jdk.crypto.ec,jdk.httpserver,jdk.unsupported"
@@ -109,8 +149,12 @@ echo "[+] Extracting Official Postman (Linux x64)..."
 tar -xzf "${POSTMAN_TGZ}" -C "${STAGE_DIR}"
 mv "${STAGE_DIR}/Postman" "${STAGE_DIR}/postman"
 
+extract_appimage "${SQLITEBROWSER_APPIMAGE}" "${STAGE_DIR}/sqlitebrowser" "DB Browser for SQLite ${SQLITEBROWSER_VER}"
+extract_appimage "${WIRESHARK_APPIMAGE}" "${STAGE_DIR}/wireshark" "Wireshark ${WIRESHARK_VER}"
+rm -rf "${STAGE_DIR}/wireshark/usr/share/doc" "${STAGE_DIR}/sqlitebrowser/usr/share/doc"
+
 echo "[+] Installing k6 (${K6_VER}) & xh (${XH_VER})..."
-mkdir -p "${STAGE_DIR}/bin" "${STAGE_DIR}/app" "${STAGE_DIR}/plans"
+mkdir -p "${STAGE_DIR}/bin" "${STAGE_DIR}/app/lib" "${STAGE_DIR}/plans"
 tar -xzf "${K6_TGZ}" -C "${STAGE_DIR}" "k6-${K6_VER}-linux-amd64/k6"
 mv "${STAGE_DIR}/k6-${K6_VER}-linux-amd64/k6" "${STAGE_DIR}/bin/k6"
 rmdir "${STAGE_DIR}/k6-${K6_VER}-linux-amd64"
@@ -119,22 +163,32 @@ tar -xzf "${XH_TGZ}" -C "${STAGE_DIR}" "xh-${XH_VER}-x86_64-unknown-linux-musl/x
 mv "${STAGE_DIR}/xh-${XH_VER}-x86_64-unknown-linux-musl/xh" "${STAGE_DIR}/bin/xh"
 rmdir "${STAGE_DIR}/xh-${XH_VER}-x86_64-unknown-linux-musl"
 
-echo "[+] Compiling sample backend service (backend-sample.jar)..."
+echo "[+] Compiling sample backend service (SQLite + Redis backed)..."
+cp "${SQLITE_JDBC_JAR}" "${STAGE_DIR}/app/lib/"
+cp "${SLF4J_API_JAR}" "${STAGE_DIR}/app/lib/"
+cp "${SLF4J_NOP_JAR}" "${STAGE_DIR}/app/lib/"
+
 BUILD_CLS="${STAGE_DIR}/classes"
 mkdir -p "${BUILD_CLS}"
-"${JAVAC_BIN}" -d "${BUILD_CLS}" "${DIR}/backend-sample/src/PhantomBackendServer.java"
+"${JAVAC_BIN}" -cp "${STAGE_DIR}/app/lib/*" -d "${BUILD_CLS}" "${DIR}/backend-sample/src/PhantomBackendServer.java"
+cat > "${STAGE_DIR}/MANIFEST.MF" <<EOF
+Manifest-Version: 1.0
+Main-Class: PhantomBackendServer
+Class-Path: lib/sqlite-jdbc-${SQLITE_JDBC_VER}.jar lib/slf4j-api-${SLF4J_VER}.jar lib/slf4j-nop-${SLF4J_VER}.jar
+EOF
 "${JAR_BIN}" --create --file "${STAGE_DIR}/app/backend-sample.jar" \
-    --main-class PhantomBackendServer -C "${BUILD_CLS}" .
-rm -rf "${BUILD_CLS}"
+    --manifest="${STAGE_DIR}/MANIFEST.MF" -C "${BUILD_CLS}" .
+rm -rf "${BUILD_CLS}" "${STAGE_DIR}/MANIFEST.MF"
 cp "${DIR}/backend-sample/backend-stress.jmx" "${STAGE_DIR}/plans/backend-stress.jmx"
 cp "${DIR}/backend-sample/k6-stress.js" "${STAGE_DIR}/plans/k6-stress.js"
 
 echo "[+] Packing ${OUT_SQUASHFS} (zstd)..."
 chmod 0755 "${STAGE_DIR}"
 chmod -R a+rX "${STAGE_DIR}"
-"${MKSQUASHFS}" "${STAGE_DIR}" "${OUT_SQUASHFS}.tmp" \
+"${MKSQUASHFS}" "${STAGE_DIR}" "${TMP_SQUASHFS}" \
     -comp zstd -Xcompression-level 19 -all-root -noappend >/dev/null
-mv "${OUT_SQUASHFS}.tmp" "${OUT_SQUASHFS}"
+rm -f "${OUT_SQUASHFS}"
+mv "${TMP_SQUASHFS}" "${OUT_SQUASHFS}"
 
 echo "[+] Ready: ${OUT_SQUASHFS} ($(du -h "${OUT_SQUASHFS}" | cut -f1))"
 ls -lh "${OUT_SQUASHFS}"

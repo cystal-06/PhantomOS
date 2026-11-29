@@ -234,6 +234,24 @@ TEXT_FILE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"
   <rect x="40" y="86" width="30" height="5" rx="2.5" fill="#62a0ea"/>
 </svg>"""
 
+DATABASE_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="113" rx="40" ry="6" fill="#000000" fill-opacity="0.25"/>
+  <path d="M 24 34 L 24 94 C 24 103 42 110 64 110 C 86 110 104 103 104 94 L 104 34 Z" fill="#1c71d8"/>
+  <path d="M 24 72 C 24 81 42 88 64 88 C 86 88 104 81 104 72" fill="none" stroke="#62a0ea" stroke-width="4"/>
+  <path d="M 24 53 C 24 62 42 69 64 69 C 86 69 104 62 104 53" fill="none" stroke="#62a0ea" stroke-width="4"/>
+  <ellipse cx="64" cy="34" rx="40" ry="15" fill="#3584e4"/>
+  <ellipse cx="64" cy="34" rx="34" ry="11" fill="#99c1f1"/>
+  <circle cx="88" cy="84" r="5" fill="#57e389"/>
+</svg>"""
+
+WIRESHARK_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <ellipse cx="64" cy="113" rx="44" ry="6" fill="#000000" fill-opacity="0.24"/>
+  <rect x="14" y="20" width="100" height="88" rx="18" fill="#1a5fb4"/>
+  <rect x="14" y="16" width="100" height="86" rx="18" fill="#1c71d8"/>
+  <path d="M 24 78 L 44 78 C 44 48 64 30 82 28 C 72 48 74 66 84 78 L 104 78" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 46 78 C 46 52 62 36 78 32 C 70 49 72 65 81 78 Z" fill="#99c1f1" fill-opacity="0.45"/>
+</svg>"""
+
 ICONS = [
     ("apps", "preferences-system", SETTINGS_SVG),
     ("apps", "system-file-manager", FILES_SVG),
@@ -243,6 +261,8 @@ ICONS = [
     ("apps", "web-browser", BROWSER_SVG),
     ("apps", "accessories-text-editor", EDITOR_SVG),
     ("apps", "system-software-install", BACKEND_SVG),
+    ("apps", "system-database", DATABASE_SVG),
+    ("apps", "network-analyzer", WIRESHARK_SVG),
     ("places", "folder", FILES_SVG),
     ("places", "user-home", HOME_FOLDER_SVG),
     ("places", "user-desktop", DESKTOP_FOLDER_SVG),

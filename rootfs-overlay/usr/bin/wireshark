@@ -1,0 +1,10 @@
+#!/bin/sh
+WS_DIR="/opt/backend/wireshark"
+if [ ! -x "${WS_DIR}/AppRun" ]; then
+    echo "[-] Wireshark not mounted at ${WS_DIR}. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+if [ "$(id -u)" -eq 0 ]; then
+    exec /usr/libexec/phantom-wireshark "$@"
+fi
+exec sudo -n /usr/libexec/phantom-wireshark "$@"

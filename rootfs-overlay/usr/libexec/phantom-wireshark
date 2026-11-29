@@ -1,0 +1,13 @@
+#!/bin/sh
+WS_DIR="/opt/backend/wireshark"
+if [ ! -x "${WS_DIR}/AppRun" ]; then
+    echo "[-] Wireshark not mounted at ${WS_DIR}. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+export DISPLAY="${DISPLAY:-:0}"
+export HOME="${HOME:-/root}"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-wireshark}"
+mkdir -p "${XDG_RUNTIME_DIR}"
+chmod 0700 "${XDG_RUNTIME_DIR}" 2>/dev/null || true
+exec "${WS_DIR}/AppRun" "$@"

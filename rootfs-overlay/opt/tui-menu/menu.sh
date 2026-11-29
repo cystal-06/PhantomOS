@@ -11,9 +11,9 @@ show_menu() {
         fi
 
         CHOICE=$(dialog --clear \
-                --backtitle "PhantomOS Backend Tester v2.0  |  Backend: ${STATUS_TXT}" \
+                --backtitle "PhantomOS Backend Tester v2.1  |  Backend: ${STATUS_TXT}" \
                 --title " BACKEND LAB & TEST CONSOLE " \
-                --menu "Dung phim mui ten va Enter de chon:" 22 68 12 \
+                --menu "Dung phim mui ten va Enter de chon:" 25 70 15 \
                 1 "Khoi dong / Restart Backend API (:8080)" \
                 2 "Dung Backend API" \
                 3 "Test nhanh API & Stress Test (phantom-bench)" \
@@ -21,11 +21,15 @@ show_menu() {
                 5 "Chay Apache JMeter Stress Test (Non-GUI CLI)" \
                 6 "Mo Apache JMeter GUI (Desktop)" \
                 7 "Mo Postman (Desktop)" \
-                8 "Xem Log Backend realtime (/var/log/backend)" \
-                9 "Kiem tra RAM Disk (/var/lib/data), Java JRE & Tools" \
-                10 "Giam sat tai nguyen he thong (htop)" \
-                11 "Thong tin IP & Cau hinh mang" \
-                12 "Khoi dong lai he thong (Reset sach Stateless)" \
+                8 "Mo DB Browser for SQLite GUI (Desktop)" \
+                9 "Mo Wireshark Packet Sniffer GUI (Desktop)" \
+                10 "Mo Redis CLI (127.0.0.1:6379)" \
+                11 "Bat goi tin HTTP :8080 (tcpdump CLI)" \
+                12 "Xem Log Backend realtime (/var/log/backend)" \
+                13 "Kiem tra RAM Disk, SQLite, Redis, JRE & Tools" \
+                14 "Giam sat tai nguyen he thong (htop)" \
+                15 "Thong tin IP & Cau hinh mang" \
+                16 "Khoi dong lai he thong (Reset sach Stateless)" \
                 0 "Thoat ra Shell Terminal" \
                 2>&1 >/dev/tty)
 
@@ -97,16 +101,57 @@ show_menu() {
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
             8)
+                if [ -n "${DISPLAY:-}" ] && [ -x /opt/backend/sqlitebrowser/usr/bin/sqlitebrowser ]; then
+                    nohup sqlitebrowser >/dev/null 2>&1 &
+                    echo "[+] Da mo DB Browser for SQLite (/var/lib/data/phantom.db)."
+                else
+                    echo "[-] Can moi truong X11 Desktop va backend.squashfs."
+                fi
+                read -p "Nhan Enter de quay lai menu..." _
+                ;;
+            9)
+                if [ -n "${DISPLAY:-}" ] && [ -x /opt/backend/wireshark/AppRun ]; then
+                    nohup wireshark >/dev/null 2>&1 &
+                    echo "[+] Da mo Wireshark GUI."
+                else
+                    echo "[-] Can moi truong X11 Desktop va backend.squashfs."
+                fi
+                read -p "Nhan Enter de quay lai menu..." _
+                ;;
+            10)
+                if command -v redis-cli >/dev/null 2>&1; then
+                    echo "[+] Ket noi Redis 127.0.0.1:6379 (go 'exit' de thoat)..."
+                    redis-cli ping || true
+                    redis-cli
+                else
+                    echo "[-] Chua cai dat redis-cli."
+                fi
+                read -p "Nhan Enter de quay lai menu..." _
+                ;;
+            11)
+                if command -v tcpdump >/dev/null 2>&1; then
+                    echo "[+] Dang bat goi tin tren loopback/eth0 port 8080 (Nhan Ctrl+C de dung)..."
+                    sudo -n tcpdump -i any -nn -A port 8080 2>/dev/null || tcpdump -i any -nn -A port 8080 || true
+                else
+                    echo "[-] Chua cai dat tcpdump."
+                fi
+                read -p "Nhan Enter de quay lai menu..." _
+                ;;
+            12)
                 phantom-backend logs
                 echo ""
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            9)
+            13)
                 echo "=== Java Runtime (jlink) ==="
                 java -version 2>&1 || true
                 echo ""
-                echo "=== Installed API/Load Tools ==="
-                command -v k6 xh jq curl jmeter postman phantom-bench 2>/dev/null || true
+                echo "=== Installed API, DB & Network Tools ==="
+                command -v k6 xh jq curl jmeter postman sqlitebrowser wireshark sqlite3 redis-server redis-cli tcpdump phantom-bench 2>/dev/null || true
+                echo ""
+                echo "=== SQLite & Redis Status ==="
+                ls -lh /var/lib/data/phantom.db 2>/dev/null || echo "Chua co phantom.db (khoi dong Backend API de tao)."
+                redis-cli ping 2>/dev/null || echo "Redis: not running"
                 echo ""
                 echo "=== RAM Disk (tmpfs) ==="
                 df -h /var/lib/data /var/log/backend 2>/dev/null || df -h /var/lib/data
@@ -115,20 +160,20 @@ show_menu() {
                 cat /proc/swaps 2>/dev/null || true
                 echo ""
                 echo "=== Processes ==="
-                ps | grep -E 'java|Backend|jmeter|postman|k6' | grep -v grep || echo "Khong co process nao dang chay."
+                ps | grep -E 'java|Backend|jmeter|postman|k6|redis|sqlitebrowser|wireshark' | grep -v grep || echo "Khong co process nao dang chay."
                 echo ""
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            10)
+            14)
                 htop
                 ;;
-            11)
+            15)
                 ip addr show
                 echo ""
                 echo "Sysctl somaxconn: $(cat /proc/sys/net/core/somaxconn 2>/dev/null || echo N/A)"
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            12)
+            16)
                 sudo -n /sbin/reboot || reboot
                 ;;
             0|"")

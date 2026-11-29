@@ -1,0 +1,14 @@
+#!/bin/sh
+SQLB_DIR="/opt/backend/sqlitebrowser"
+if [ ! -x "${SQLB_DIR}/usr/bin/sqlitebrowser" ]; then
+    echo "[-] DB Browser for SQLite not mounted at ${SQLB_DIR}. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+export LD_LIBRARY_PATH="${SQLB_DIR}/usr/lib:${LD_LIBRARY_PATH:-}"
+export QT_PLUGIN_PATH="${SQLB_DIR}/usr/plugins"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-gtk2}"
+if [ "$#" -eq 0 ] && [ -f /var/lib/data/phantom.db ]; then
+    set -- /var/lib/data/phantom.db
+fi
+exec "${SQLB_DIR}/usr/bin/sqlitebrowser" "$@"

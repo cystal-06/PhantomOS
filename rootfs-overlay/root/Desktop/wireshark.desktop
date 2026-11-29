@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Wireshark
+Comment=Network Packet Sniffer & HTTP/TCP Analyzer
+Exec=wireshark
+Icon=/opt/backend/wireshark/usr/share/icons/hicolor/256x256/apps/org.wireshark.Wireshark.png
+Terminal=false
+Categories=Network;Monitor;

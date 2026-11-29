@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DB Browser (SQLite)
+Comment=SQLite RAM Disk Database GUI (/var/lib/data/phantom.db)
+Exec=sqlitebrowser
+Icon=/opt/backend/sqlitebrowser/usr/share/icons/hicolor/256x256/apps/sqlitebrowser.png
+Terminal=false
+Categories=Development;Database;

@@ -8,6 +8,12 @@ case "$1" in
         mkdir -p /var/lib/data /var/log/backend
         mount -t tmpfs -o size=512M,mode=1777,noatime,nodiratime tmpfs /var/lib/data
         mount -t tmpfs -o size=256M,mode=1777,noatime,nodiratime tmpfs /var/log/backend
+        mkdir -p /var/lib/data/redis /var/log/backend/redis
+        if grep -q '^redis:' /etc/passwd 2>/dev/null; then
+            chown redis:redis /var/lib/data/redis /var/log/backend/redis
+        fi
+        rm -rf /var/lib/redis
+        ln -s /var/lib/data/redis /var/lib/redis
         echo "[+] RAM Disk đã sẵn sàng với tốc độ truy xuất RAM tối đa."
         ;;
     stop)

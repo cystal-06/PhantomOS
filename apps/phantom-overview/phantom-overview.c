@@ -576,6 +576,8 @@ static void init_apps(OverviewApp *app) {
         { "Backend Lab",    "Server & Dev TUI",   "apps", "system-software-install", "Backend Lab", "xterm -u8 -bg \"#181825\" -fg \"#cdd6f4\" -title \"Backend Lab\" -e /opt/tui-menu/menu.sh", 1 },
         { "Postman",        "API Platform",       "apps", "web-browser",             "Postman",     "/usr/bin/postman", 0 },
         { "Apache JMeter",  "API Stress Test",    "apps", "system-software-install", "JMeter",      "/usr/bin/jmeter", 0 },
+        { "DB Browser",     "SQLite RAM DB GUI",  "apps", "system-database",         "DB Browser",  "/usr/bin/sqlitebrowser", 0 },
+        { "Wireshark",      "Packet Sniffer GUI", "apps", "network-analyzer",        "Wireshark",   "/usr/bin/wireshark", 0 },
         { "Log Out",        "End X11 Session",    "places", "user-desktop",          "",            "sh -c 'killall -TERM fluxbox 2>/dev/null; sleep 1; killall -KILL fluxbox 2>/dev/null'", 0 },
         { "Power Off",      "Shutdown Machine",   "places", "user-trash",            "",            "sudo -n /sbin/poweroff", 0 },
     };

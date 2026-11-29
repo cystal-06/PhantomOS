@@ -10,6 +10,9 @@
     [exec] (  Start Backend API (:8080)  ) {phantom-backend start}
     [exec] (  Postman  ) {postman}
     [exec] (  Apache JMeter (GUI)  ) {jmeter}
+    [exec] (  DB Browser (SQLite GUI)  ) {sqlitebrowser}
+    [exec] (  Wireshark (Packet Sniffer GUI)  ) {wireshark}
+    [exec] (  Redis CLI (127.0.0.1:6379)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "Redis CLI" -e redis-cli}
     [exec] (  System Monitor (GUI)  ) {phantom-monitor}
     [exec] (  System Monitor (htop)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "System Monitor" -e htop}
   [end]
