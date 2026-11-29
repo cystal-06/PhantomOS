@@ -1,0 +1,12 @@
+#!/bin/sh
+JMETER_SH="/opt/backend/jmeter/bin/jmeter"
+if [ ! -x "${JMETER_SH}" ]; then
+    echo "[-] Apache JMeter not mounted at /opt/backend/jmeter. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+export JAVA_HOME="/opt/backend/jre"
+export PATH="${JAVA_HOME}/bin:${PATH}"
+export JVM_ARGS="${JVM_ARGS:--Xms128m -Xmx512m}"
+mkdir -p /var/log/backend
+cd /var/log/backend || cd /tmp || true
+exec "${JMETER_SH}" "$@"

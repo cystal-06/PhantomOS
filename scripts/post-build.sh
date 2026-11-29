@@ -52,6 +52,14 @@ if [ -x "${CC_BIN}" ] && [ -x "${PKGCFG_BIN}" ]; then
     build_c_app "phantom-login" "gtk+-2.0" -lm -lcrypt -lX11
     build_c_app "phantom-panel" "gtk+-2.0 xrandr" -lm -lX11
     build_c_app "phantom-gestures" "libinput libudev x11" -lm
+
+    if [ -f "${ROOT_DIR}/apps/phantom-bench/phantom-bench.c" ]; then
+        echo "[post-build] Building phantom-bench..."
+        mkdir -p "${TARGET_DIR}/usr/bin"
+        "${CC_BIN}" -O2 -Wall -Wextra -Werror "${ROOT_DIR}/apps/phantom-bench/phantom-bench.c" \
+            -lpthread -o "${TARGET_DIR}/usr/bin/phantom-bench"
+        [ -x "${STRIP_BIN}" ] && "${STRIP_BIN}" "${TARGET_DIR}/usr/bin/phantom-bench"
+    fi
 fi
 
 # Install curated Wi-Fi firmware blobs if downloaded
@@ -67,7 +75,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d "${TARGET_DIR}/usr/s
 fi
 
 # Populate default user home from /etc/skel (ownership applied by Buildroot mkusers)
-mkdir -p "${TARGET_DIR}/opt/firefox" "${TARGET_DIR}/root/Downloads"
+mkdir -p "${TARGET_DIR}/opt/firefox" "${TARGET_DIR}/opt/backend" "${TARGET_DIR}/root/Downloads"
 if [ -d "${TARGET_DIR}/etc/skel" ]; then
     mkdir -p "${TARGET_DIR}/etc/skel/Downloads" "${TARGET_DIR}/home/phantom"
     cp -a "${TARGET_DIR}/etc/skel/." "${TARGET_DIR}/home/phantom/"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Apache JMeter
+Comment=Load Testing & API Stress Test GUI
+Exec=jmeter
+Icon=system-software-install
+Terminal=false
+Categories=Development;System;

@@ -1,0 +1,41 @@
+#!/bin/sh
+# ==============================================================================
+# Mounts optional backend.squashfs addon (jlink JRE + JMeter + sample backend)
+# Works in both headless and desktop modes
+# ==============================================================================
+
+MOUNT_POINT="/opt/backend"
+
+case "$1" in
+    start)
+        mkdir -p "${MOUNT_POINT}"
+        if grep -q " ${MOUNT_POINT} " /proc/mounts 2>/dev/null; then
+            exit 0
+        fi
+        for dev in /dev/vdb /dev/vdc /dev/vdd; do
+            [ -b "${dev}" ] || continue
+            grep -q "^${dev} " /proc/mounts 2>/dev/null && continue
+            if mount -t squashfs -o ro "${dev}" "${MOUNT_POINT}" 2>/dev/null; then
+                if [ -x "${MOUNT_POINT}/jre/bin/java" ]; then
+                    echo "Mounting Backend Runtime Addon (${dev} -> ${MOUNT_POINT}): OK"
+                    exit 0
+                fi
+                umount "${MOUNT_POINT}" 2>/dev/null || true
+            fi
+        done
+        ;;
+    stop)
+        if grep -q " ${MOUNT_POINT} " /proc/mounts 2>/dev/null; then
+            umount "${MOUNT_POINT}" 2>/dev/null || true
+        fi
+        ;;
+    restart)
+        "$0" stop
+        "$0" start
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+        ;;
+esac
+exit 0

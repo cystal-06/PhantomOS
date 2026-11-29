@@ -1,0 +1,100 @@
+#!/bin/sh
+# ==============================================================================
+# PhantomOS Backend Service Manager (:8080)
+# Uses custom Spring Boot JAR at /var/lib/data/app.jar or /opt/backend/app/custom.jar
+# if present, otherwise launches built-in backend-sample.jar
+# ==============================================================================
+
+PID_FILE="/tmp/.phantom-backend.pid"
+LOG_FILE="/var/log/backend/backend.log"
+JAVA_BIN="/opt/backend/jre/bin/java"
+PORT="${PHANTOM_BACKEND_PORT:-8080}"
+
+find_jar() {
+    for p in /var/lib/data/app.jar /opt/backend/app/custom.jar /opt/backend/app/backend-sample.jar; do
+        if [ -f "$p" ]; then
+            echo "$p"
+            return 0
+        fi
+    done
+    return 1
+}
+
+is_running() {
+    if [ -f "${PID_FILE}" ]; then
+        pid="$(cat "${PID_FILE}" 2>/dev/null || true)"
+        if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+case "${1:-status}" in
+    start)
+        if is_running; then
+            echo "[+] Backend service already running (PID $(cat "${PID_FILE}")) on :${PORT}"
+            exit 0
+        fi
+        if [ ! -x "${JAVA_BIN}" ]; then
+            echo "[-] JRE missing (/opt/backend/jre). Run ./scripts/fetch-backend.sh first." >&2
+            exit 1
+        fi
+        JAR_PATH="$(find_jar || true)"
+        if [ -z "${JAR_PATH}" ]; then
+            echo "[-] No backend JAR found." >&2
+            exit 1
+        fi
+        mkdir -p /var/lib/data /var/log/backend
+        nohup "${JAVA_BIN}" -Xms64m -Xmx384m \
+            -Dserver.port="${PORT}" \
+            -Dphantom.data.dir=/var/lib/data \
+            -Dphantom.log.dir=/var/log/backend \
+            -jar "${JAR_PATH}" >>"${LOG_FILE}" 2>&1 &
+        echo $! > "${PID_FILE}"
+        sleep 1
+        if is_running; then
+            echo "[+] Started ${JAR_PATH} (PID $(cat "${PID_FILE}")) on 0.0.0.0:${PORT}"
+        else
+            echo "[-] Backend failed to start. See ${LOG_FILE}" >&2
+            tail -n 20 "${LOG_FILE}" 2>/dev/null || true
+            exit 1
+        fi
+        ;;
+    stop)
+        if is_running; then
+            pid="$(cat "${PID_FILE}")"
+            kill "${pid}" 2>/dev/null || true
+            sleep 1
+            kill -9 "${pid}" 2>/dev/null || true
+            rm -f "${PID_FILE}"
+            echo "[+] Backend stopped."
+        else
+            rm -f "${PID_FILE}"
+            echo "[i] Backend is not running."
+        fi
+        ;;
+    restart)
+        "$0" stop
+        "$0" start
+        ;;
+    status)
+        if is_running; then
+            echo "[+] Running (PID $(cat "${PID_FILE}")) -> http://127.0.0.1:${PORT}/api/health"
+            curl -fsS "http://127.0.0.1:${PORT}/api/health" 2>/dev/null && echo "" || true
+        else
+            echo "[i] Stopped"
+        fi
+        ;;
+    logs)
+        if [ -f "${LOG_FILE}" ]; then
+            tail -n 40 "${LOG_FILE}"
+        else
+            echo "[i] No logs yet at ${LOG_FILE}"
+        fi
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status|logs}"
+        exit 1
+        ;;
+esac

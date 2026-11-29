@@ -6,7 +6,9 @@
     [exec] (  Terminal  ) {xterm -bg "#181825" -fg "#cdd6f4" -cr "#89b4fa" -bd "#313244"}
   [end]
   [submenu] (  Backend Lab  )
-    [exec] (  Backend Test Suite  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "Backend Lab" -e /opt/tui-menu/menu.sh}
+    [exec] (  Backend Test Console  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "Backend Lab" -e /opt/tui-menu/menu.sh}
+    [exec] (  Start Backend API (:8080)  ) {phantom-backend start}
+    [exec] (  Apache JMeter (GUI)  ) {jmeter}
     [exec] (  System Monitor (GUI)  ) {phantom-monitor}
     [exec] (  System Monitor (htop)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "System Monitor" -e htop}
   [end]

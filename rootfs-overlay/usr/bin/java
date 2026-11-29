@@ -1,0 +1,7 @@
+#!/bin/sh
+JAVA_BIN="/opt/backend/jre/bin/java"
+if [ ! -x "${JAVA_BIN}" ]; then
+    echo "[-] JRE not mounted at /opt/backend/jre. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+exec "${JAVA_BIN}" "$@"

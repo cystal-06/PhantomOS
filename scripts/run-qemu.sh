@@ -8,11 +8,13 @@ KERNEL_IMAGE="${IMAGES_DIR}/bzImage"
 INITRAMFS_IMAGE="${IMAGES_DIR}/initramfs.cpio.gz"
 SQUASHFS_IMAGE="${IMAGES_DIR}/rootfs.squashfs"
 BROWSER_IMAGE="${IMAGES_DIR}/browser.squashfs"
+BACKEND_IMAGE="${IMAGES_DIR}/backend.squashfs"
 EXT4_IMAGE="${IMAGES_DIR}/rootfs.ext4"
 
 BOOT_MODE="stateless"
 UI_MODE="desktop"
 ENABLE_BROWSER="auto"
+ENABLE_BACKEND="auto"
 MEM_SIZE="2048M"
 HOST_CPUS="$(nproc 2>/dev/null || echo 2)"
 CPUS="$(( HOST_CPUS >= 4 ? 4 : HOST_CPUS ))"
@@ -31,6 +33,7 @@ Display Mode:
   --desktop      Start VirtIO GPU 1920x1080 + Fluxbox desktop (default)
   --headless     Serial console only (-nographic), skips Xorg/Fluxbox
   --no-browser   Do not attach browser.squashfs addon in desktop mode
+  --no-backend   Do not attach backend.squashfs addon (JRE + JMeter + sample API)
 
 Hardware & Debug:
   --mem <SIZE>   VM RAM size (default: 2048M)
@@ -48,6 +51,7 @@ while [ "$#" -gt 0 ]; do
         --desktop)    UI_MODE="desktop" ;;
         --headless)   UI_MODE="headless" ;;
         --no-browser) ENABLE_BROWSER="no" ;;
+        --no-backend) ENABLE_BACKEND="no" ;;
         --mem)       MEM_SIZE="${2:?Missing value for --mem}"; shift ;;
         --cpus)      CPUS="${2:?Missing value for --cpus}"; shift ;;
         --no-kvm)    USE_KVM="no" ;;
@@ -120,6 +124,10 @@ else
         QEMU_ARGS+=(-audiodev "none,id=snd0" -device ich9-intel-hda -device "hda-duplex,audiodev=snd0")
     fi
     APPEND_OPTS+=("video=1920x1080")
+fi
+
+if [ "${ENABLE_BACKEND}" != "no" ] && [ -f "${BACKEND_IMAGE}" ]; then
+    QEMU_ARGS+=(-drive "file=${BACKEND_IMAGE},if=virtio,format=raw,readonly=on")
 fi
 
 if [ "${DEBUG_MODE}" -eq 1 ]; then

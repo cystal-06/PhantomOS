@@ -1,0 +1,20 @@
+#!/bin/sh
+# ==============================================================================
+# Apply kernel/TCP sysctl tuning for backend load testing
+# ==============================================================================
+
+case "$1" in
+    start)
+        if [ -f /etc/sysctl.conf ]; then
+            sysctl -p /etc/sysctl.conf >/dev/null 2>&1 || true
+        fi
+        ulimit -n 65536 2>/dev/null || true
+        ;;
+    stop)
+        ;;
+    *)
+        echo "Usage: $0 {start|stop}"
+        exit 1
+        ;;
+esac
+exit 0

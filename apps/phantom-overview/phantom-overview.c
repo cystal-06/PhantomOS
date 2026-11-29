@@ -574,7 +574,7 @@ static void init_apps(OverviewApp *app) {
         { "System Monitor", "CPU, RAM & ZRAM",    "apps", "applications-system",     "Monitor",     "/usr/bin/phantom-monitor", 1 },
         { "Settings",       "System & Wi-Fi",     "apps", "preferences-system",      "Settings",    "/usr/bin/phantom-settings", 1 },
         { "Backend Lab",    "Server & Dev TUI",   "apps", "system-software-install", "Backend Lab", "xterm -u8 -bg \"#181825\" -fg \"#cdd6f4\" -title \"Backend Lab\" -e /opt/tui-menu/menu.sh", 1 },
-        { "Display & Wi-Fi","Quick Config",       "apps", "preferences-system",      "",            "/usr/bin/phantom-settings", 0 },
+        { "Apache JMeter",  "API Stress Test",    "apps", "system-software-install", "JMeter",      "/usr/bin/jmeter", 0 },
         { "Log Out",        "End X11 Session",    "places", "user-desktop",          "",            "sh -c 'killall -TERM fluxbox 2>/dev/null; sleep 1; killall -KILL fluxbox 2>/dev/null'", 0 },
         { "Power Off",      "Shutdown Machine",   "places", "user-trash",            "",            "sudo -n /sbin/poweroff", 0 },
     };
