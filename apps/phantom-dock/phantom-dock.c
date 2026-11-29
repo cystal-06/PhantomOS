@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
+#include <X11/Xutil.h>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -154,9 +155,13 @@ static void focus_x11_window(Display *dpy, Window win, long target_ws) {
         wev.xclient.data.l[0] = target_ws;
         wev.xclient.data.l[1] = CurrentTime;
         XSendEvent(dpy, root, False, SubstructureRedirectMask | SubstructureNotifyMask, &wev);
+        XFlush(dpy);
+        XSync(dpy, False);
+        g_usleep(35000);
     }
 
     XMapRaised(dpy, win);
+    XRaiseWindow(dpy, win);
     XEvent aev;
     memset(&aev, 0, sizeof(aev));
     aev.xclient.type = ClientMessage;
@@ -381,8 +386,26 @@ static int probe_x11_windows(DockApp *app) {
                     app->has_open_tabs = 1;
                 }
 
+                char wclass[128] = "";
+                XClassHint ch;
+                if (XGetClassHint(dpy, wins[i], &ch)) {
+                    snprintf(wclass, sizeof(wclass), "%s %s",
+                             ch.res_name ? ch.res_name : "",
+                             ch.res_class ? ch.res_class : "");
+                    if (ch.res_name) XFree(ch.res_name);
+                    if (ch.res_class) XFree(ch.res_class);
+                }
+
                 for (int k = 0; k < app->item_count; k++) {
-                    if (title[0] && strcasestr(title, app->items[k].match_key)) {
+                    const char *key = app->items[k].match_key;
+                    int hit = ((title[0] && strcasestr(title, key)) ||
+                               (wclass[0] && strcasestr(wclass, key)));
+                    if (!hit && strcmp(app->items[k].name, "Web Browser") == 0) {
+                        hit = (wclass[0] && (strcasestr(wclass, "navigator") ||
+                                              strcasestr(wclass, "chrome") ||
+                                              strcasestr(wclass, "chromium")));
+                    }
+                    if (hit) {
                         app->items[k].running = 1;
                         if (app->items[k].match_win == None || ws == cur_ws) {
                             app->items[k].match_win = wins[i];
@@ -576,7 +599,7 @@ static gboolean on_button_press(GtkWidget *w, GdkEventButton *ev, gpointer data)
         gdk_flush();
         Display *dpy = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
         if (dpy) XSync(dpy, False);
-        spawn_cmd("/usr/bin/phantom-overview");
+        spawn_cmd("/usr/bin/phantom-overview --apps");
         return TRUE;
     }
     if (app->hover_idx >= 0 && app->hover_idx < app->item_count) {

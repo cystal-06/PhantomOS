@@ -143,7 +143,7 @@ Control Mod4 F10 :TakeToWorkspace 10
 Control Mod4 F11 :TakeToWorkspace 11
 Control Mod4 F12 :TakeToWorkspace 12
 Mod4 space :Exec /usr/bin/phantom-overview
-Mod4 a :Exec /usr/bin/phantom-overview
+Mod4 a :Exec /usr/bin/phantom-overview --apps
 Control Escape :Exec /usr/bin/phantom-overview
 Control Mod1 t :Exec xterm -u8 -ls -bg "#141724" -fg "#cdd6f4" -cr "#89b4fa" -bd "#313244"
 Mod4 e :Exec pcmanfm

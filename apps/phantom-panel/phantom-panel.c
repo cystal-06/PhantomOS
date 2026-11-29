@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #include <arpa/inet.h>
 #include <cairo.h>
@@ -18,6 +19,7 @@
 #include <unistd.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
+#include <X11/Xutil.h>
 #include <X11/extensions/Xrandr.h>
 
 #define PANEL_HEIGHT 28
@@ -2331,6 +2333,89 @@ static void toggle_qs_popup(PanelApp *app) {
     gtk_widget_queue_draw(app->qs_area);
 }
 
+static void focus_or_spawn_browser(void) {
+    Display *dpy = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    if (dpy) {
+        Window root = DefaultRootWindow(dpy);
+        Atom a_list = XInternAtom(dpy, "_NET_CLIENT_LIST", False);
+        Atom a_cur = XInternAtom(dpy, "_NET_CURRENT_DESKTOP", False);
+        Atom a_name = XInternAtom(dpy, "_NET_WM_NAME", False);
+        Atom a_utf8 = XInternAtom(dpy, "UTF8_STRING", False);
+        Atom at = None;
+        int fmt = 0;
+        unsigned long n = 0, after = 0;
+        unsigned char *data = NULL;
+        Window found = None;
+        long found_ws = 0;
+
+        if (XGetWindowProperty(dpy, root, a_list, 0, 64, False, XA_WINDOW,
+                               &at, &fmt, &n, &after, &data) == Success && data) {
+            Window *wins = (Window *)data;
+            for (unsigned long i = 0; i < n; i++) {
+                char cls[128] = "";
+                XClassHint ch;
+                if (XGetClassHint(dpy, wins[i], &ch)) {
+                    snprintf(cls, sizeof(cls), "%s %s",
+                             ch.res_name ? ch.res_name : "",
+                             ch.res_class ? ch.res_class : "");
+                    if (ch.res_name) XFree(ch.res_name);
+                    if (ch.res_class) XFree(ch.res_class);
+                }
+                char title[128] = "";
+                Atom nt = None;
+                int nfmt = 0;
+                unsigned long nn = 0, nafter = 0;
+                unsigned char *ndata = NULL;
+                if (XGetWindowProperty(dpy, wins[i], a_name, 0, 64, False, a_utf8,
+                                       &nt, &nfmt, &nn, &nafter, &ndata) == Success && ndata) {
+                    g_strlcpy(title, (const char *)ndata, sizeof(title));
+                    XFree(ndata);
+                }
+                if ((cls[0] && (strcasestr(cls, "firefox") || strcasestr(cls, "navigator") ||
+                                strcasestr(cls, "chrome") || strcasestr(cls, "chromium"))) ||
+                    (title[0] && strcasestr(title, "Firefox"))) {
+                    found = wins[i];
+                    found_ws = x11_get_cardinal(dpy, wins[i], "_NET_WM_DESKTOP", 0);
+                    break;
+                }
+            }
+            XFree(data);
+        }
+
+        if (found != None) {
+            long cur_ws = x11_get_cardinal(dpy, root, "_NET_CURRENT_DESKTOP", 0);
+            if (found_ws >= 0 && found_ws != cur_ws) {
+                XEvent wev;
+                memset(&wev, 0, sizeof(wev));
+                wev.xclient.type = ClientMessage;
+                wev.xclient.window = root;
+                wev.xclient.message_type = a_cur;
+                wev.xclient.format = 32;
+                wev.xclient.data.l[0] = found_ws;
+                wev.xclient.data.l[1] = CurrentTime;
+                XSendEvent(dpy, root, False, SubstructureRedirectMask | SubstructureNotifyMask, &wev);
+                XFlush(dpy);
+                XSync(dpy, False);
+                g_usleep(35000);
+            }
+            XMapRaised(dpy, found);
+            XRaiseWindow(dpy, found);
+            XEvent aev;
+            memset(&aev, 0, sizeof(aev));
+            aev.xclient.type = ClientMessage;
+            aev.xclient.window = found;
+            aev.xclient.message_type = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
+            aev.xclient.format = 32;
+            aev.xclient.data.l[0] = 2;
+            aev.xclient.data.l[1] = CurrentTime;
+            XSendEvent(dpy, root, False, SubstructureRedirectMask | SubstructureNotifyMask, &aev);
+            XFlush(dpy);
+            return;
+        }
+    }
+    spawn_cmd("/usr/bin/firefox");
+}
+
 static gboolean on_button_press(GtkWidget *w, GdkEventButton *ev, gpointer data) {
     (void)w;
     PanelApp *app = (PanelApp *)data;
@@ -2343,7 +2428,7 @@ static gboolean on_button_press(GtkWidget *w, GdkEventButton *ev, gpointer data)
     } else if (pt_in_rect(ev->x, ev->y, app->r_term)) {
         spawn_cmd("xterm -u8 -ls -bg \"#181825\" -fg \"#cdd6f4\" -cr \"#89b4fa\" -bd \"#313244\"");
     } else if (pt_in_rect(ev->x, ev->y, app->r_browser)) {
-        spawn_cmd("/usr/bin/firefox");
+        focus_or_spawn_browser();
     } else if (pt_in_rect(ev->x, ev->y, app->r_files)) {
         spawn_cmd("/usr/bin/pcmanfm");
     } else if (pt_in_rect(ev->x, ev->y, app->r_ram)) {
