@@ -8,6 +8,7 @@
   [submenu] (  Backend Lab  )
     [exec] (  Backend Test Console  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "Backend Lab" -e /opt/tui-menu/menu.sh}
     [exec] (  Start Backend API (:8080)  ) {phantom-backend start}
+    [exec] (  Postman  ) {postman}
     [exec] (  Apache JMeter (GUI)  ) {jmeter}
     [exec] (  System Monitor (GUI)  ) {phantom-monitor}
     [exec] (  System Monitor (htop)  ) {xterm -bg "#181825" -fg "#cdd6f4" -title "System Monitor" -e htop}

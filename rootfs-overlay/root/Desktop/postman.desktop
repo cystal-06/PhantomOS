@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Postman
+Comment=API Testing & Development Platform
+Exec=postman
+Icon=/opt/backend/postman/app/resources/app/assets/icon.png
+Terminal=false
+Categories=Development;Network;

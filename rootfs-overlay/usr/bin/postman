@@ -1,0 +1,7 @@
+#!/bin/sh
+POSTMAN_BIN="/opt/backend/postman/app/postman"
+if [ ! -x "${POSTMAN_BIN}" ]; then
+    echo "[-] Postman not mounted at /opt/backend/postman. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+exec "${POSTMAN_BIN}" --no-sandbox --disable-gpu-sandbox "$@"

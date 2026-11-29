@@ -1,0 +1,7 @@
+#!/bin/sh
+XH_BIN="/opt/backend/bin/xh"
+if [ ! -x "${XH_BIN}" ]; then
+    echo "[-] xh not mounted at /opt/backend/bin/xh. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+exec "${XH_BIN}" "$@"

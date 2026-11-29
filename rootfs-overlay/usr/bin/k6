@@ -1,0 +1,7 @@
+#!/bin/sh
+K6_BIN="/opt/backend/bin/k6"
+if [ ! -x "${K6_BIN}" ]; then
+    echo "[-] k6 not mounted at /opt/backend/bin/k6. Run ./scripts/fetch-backend.sh on host first." >&2
+    exit 1
+fi
+exec "${K6_BIN}" "$@"

@@ -13,17 +13,19 @@ show_menu() {
         CHOICE=$(dialog --clear \
                 --backtitle "PhantomOS Backend Tester v2.0  |  Backend: ${STATUS_TXT}" \
                 --title " BACKEND LAB & TEST CONSOLE " \
-                --menu "Dung phim mui ten va Enter de chon:" 20 68 10 \
+                --menu "Dung phim mui ten va Enter de chon:" 22 68 12 \
                 1 "Khoi dong / Restart Backend API (:8080)" \
                 2 "Dung Backend API" \
                 3 "Test nhanh API & Stress Test (phantom-bench)" \
-                4 "Chay Apache JMeter Stress Test (Non-GUI CLI)" \
-                5 "Mo Apache JMeter GUI (Neu dang o Desktop)" \
-                6 "Xem Log Backend realtime (/var/log/backend)" \
-                7 "Kiem tra RAM Disk (/var/lib/data), Java JRE & Port" \
-                8 "Giam sat tai nguyen he thong (htop)" \
-                9 "Thong tin IP & Cau hinh mang" \
-                10 "Khoi dong lai he thong (Reset sach Stateless)" \
+                4 "Chay Grafana k6 Stress Test (CLI)" \
+                5 "Chay Apache JMeter Stress Test (Non-GUI CLI)" \
+                6 "Mo Apache JMeter GUI (Desktop)" \
+                7 "Mo Postman (Desktop)" \
+                8 "Xem Log Backend realtime (/var/log/backend)" \
+                9 "Kiem tra RAM Disk (/var/lib/data), Java JRE & Tools" \
+                10 "Giam sat tai nguyen he thong (htop)" \
+                11 "Thong tin IP & Cau hinh mang" \
+                12 "Khoi dong lai he thong (Reset sach Stateless)" \
                 0 "Thoat ra Shell Terminal" \
                 2>&1 >/dev/tty)
 
@@ -55,6 +57,15 @@ show_menu() {
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
             4)
+                K6_PLAN="/opt/backend/plans/k6-stress.js"
+                if [ -f "${K6_PLAN}" ] && command -v k6 >/dev/null 2>&1; then
+                    k6 run "${K6_PLAN}"
+                else
+                    echo "[-] Chua mount backend.squashfs (/opt/backend/bin/k6)."
+                fi
+                read -p "Nhan Enter de quay lai menu..." _
+                ;;
+            5)
                 PLAN="/opt/backend/plans/backend-stress.jmx"
                 OUT_JTL="/var/log/backend/jmeter-result.jtl"
                 rm -f "${OUT_JTL}"
@@ -67,7 +78,7 @@ show_menu() {
                 fi
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            5)
+            6)
                 if [ -n "${DISPLAY:-}" ] && [ -x /opt/backend/jmeter/bin/jmeter ]; then
                     nohup jmeter >/dev/null 2>&1 &
                     echo "[+] Da mo JMeter GUI."
@@ -76,14 +87,26 @@ show_menu() {
                 fi
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            6)
+            7)
+                if [ -n "${DISPLAY:-}" ] && [ -x /opt/backend/postman/app/postman ]; then
+                    nohup postman >/dev/null 2>&1 &
+                    echo "[+] Da mo Postman."
+                else
+                    echo "[-] Can moi truong X11 Desktop va backend.squashfs."
+                fi
+                read -p "Nhan Enter de quay lai menu..." _
+                ;;
+            8)
                 phantom-backend logs
                 echo ""
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            7)
+            9)
                 echo "=== Java Runtime (jlink) ==="
                 java -version 2>&1 || true
+                echo ""
+                echo "=== Installed API/Load Tools ==="
+                command -v k6 xh jq curl jmeter postman phantom-bench 2>/dev/null || true
                 echo ""
                 echo "=== RAM Disk (tmpfs) ==="
                 df -h /var/lib/data /var/log/backend 2>/dev/null || df -h /var/lib/data
@@ -92,20 +115,20 @@ show_menu() {
                 cat /proc/swaps 2>/dev/null || true
                 echo ""
                 echo "=== Processes ==="
-                ps | grep -E 'java|Backend|jmeter' | grep -v grep || echo "Khong co process Java nao dang chay."
+                ps | grep -E 'java|Backend|jmeter|postman|k6' | grep -v grep || echo "Khong co process nao dang chay."
                 echo ""
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            8)
+            10)
                 htop
                 ;;
-            9)
+            11)
                 ip addr show
                 echo ""
                 echo "Sysctl somaxconn: $(cat /proc/sys/net/core/somaxconn 2>/dev/null || echo N/A)"
                 read -p "Nhan Enter de quay lai menu..." _
                 ;;
-            10)
+            12)
                 sudo -n /sbin/reboot || reboot
                 ;;
             0|"")

@@ -574,6 +574,7 @@ static void init_apps(OverviewApp *app) {
         { "System Monitor", "CPU, RAM & ZRAM",    "apps", "applications-system",     "Monitor",     "/usr/bin/phantom-monitor", 1 },
         { "Settings",       "System & Wi-Fi",     "apps", "preferences-system",      "Settings",    "/usr/bin/phantom-settings", 1 },
         { "Backend Lab",    "Server & Dev TUI",   "apps", "system-software-install", "Backend Lab", "xterm -u8 -bg \"#181825\" -fg \"#cdd6f4\" -title \"Backend Lab\" -e /opt/tui-menu/menu.sh", 1 },
+        { "Postman",        "API Platform",       "apps", "web-browser",             "Postman",     "/usr/bin/postman", 0 },
         { "Apache JMeter",  "API Stress Test",    "apps", "system-software-install", "JMeter",      "/usr/bin/jmeter", 0 },
         { "Log Out",        "End X11 Session",    "places", "user-desktop",          "",            "sh -c 'killall -TERM fluxbox 2>/dev/null; sleep 1; killall -KILL fluxbox 2>/dev/null'", 0 },
         { "Power Off",      "Shutdown Machine",   "places", "user-trash",            "",            "sudo -n /sbin/poweroff", 0 },
@@ -1043,7 +1044,7 @@ static gboolean on_expose(GtkWidget *widget, GdkEventExpose *event, gpointer dat
             grid_y0 = ws_y + ws_h + 36.0;
         }
 
-        const int cols = 5;
+        const int cols = 6;
         const int rows = 2;
         const int per_page = cols * rows;
         int total_pages = (app->filtered_count + per_page - 1) / per_page;
