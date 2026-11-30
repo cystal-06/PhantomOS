@@ -1,110 +1,120 @@
-# PhantomOS 🐧⚡
+# PhantomOS
 
-> A minimal, stateless Linux distribution optimized for backend performance & load testing.
+> A minimal, stateless Linux micro-distribution built on Buildroot and OverlayFS, engineered for isolated, reproducible backend performance, API, database, and network testing.
 
-[![Kernel](https://img.shields.io/badge/Kernel-Linux%20x86__64-orange.svg)]()
-[![Architecture](https://img.shields.io/badge/Architecture-Stateless%20OverlayFS-green.svg)]()
+[![Buildroot](https://img.shields.io/badge/Buildroot-2024.02.1-blue.svg)](https://buildroot.org/)
+[![Toolchain](https://img.shields.io/badge/Toolchain-Bootlin%20x86__64%20glibc-informational.svg)]()
+[![Architecture](https://img.shields.io/badge/Architecture-Stateless%20OverlayFS-green.svg)](docs/ARCHITECTURE.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
 
-## 📌 Overview
+## Overview
 
-**PhantomOS** is an ultra-lightweight, stateless micro-distribution built on top of the Linux Kernel and BusyBox/Buildroot. It is engineered specifically to provide an isolated, deterministic, and high-performance execution environment for backend applications (Java / Spring Boot, Go, Node.js).
+**PhantomOS** compiles a streamlined Linux kernel (`x86_64`) and minimal BusyBox/glibc root filesystem using **Buildroot 2024.02.1**, combined with a modular SquashFS addon layout (`browser.squashfs`, `backend.squashfs`). Every runtime modification executes inside ephemeral RAM (`tmpfs` upper layer + ZRAM compressed swap + RAM Disks), guaranteeing clean state across reboots and eliminating configuration drift between test runs.
 
-### ✨ Key Features
-- **Stateless by Design (OverlayFS):** The root filesystem is locked as Read-Only (SquashFS). All runtime state changes are held in ephemeral RAM layers and discarded upon reboot.
-- **In-Memory Database & Logging (RAM Disk):** Critical paths such as `/var/lib/data` and `/var/log` are mounted directly on `tmpfs`, eliminating disk I/O bottlenecks during stress testing.
-- **Trimmed Runtime Footprint:** Stripped Java Runtime Environment (JRE) via `jlink` (~40MB) and essential networking toolchains (`curl`, `iproute2`, `htop`).
-- **Sub-Second Boot:** Cold-boots in under 2 seconds with an idle memory footprint of **under 60MB RAM**.
+It boots in two profiles from the same root filesystem:
+- **Headless CLI Profile (`headless`)**: Skips Xorg/Fluxbox (~1.3–1.5s boot, ~40 MB idle RAM) for automated CI/stress-test pipelines.
+- **Desktop GUI Profile (`desktop`)**: Boots X.Org + Fluxbox (`PhantomDark` theme) + custom C/GTK2 desktop suite (`phantom-login`, `phantom-panel`, `phantom-dock`, `phantom-overview`, `phantom-monitor`, `phantom-settings`, `phantom-gestures`) and full GUI QA tools.
 
 ---
 
-## 🏗️ System Architecture
+## Key Capabilities
+
+- **Stateless OverlayFS Root**: Read-only zstd-compressed `rootfs.squashfs` mounted as lowerdir, paired with volatile `tmpfs` (`50%` physical RAM by default) via custom PID 1 `overlayfs/init`.
+- **In-Memory Databases & Logging (RAM Disk)**: `S50ramdisk` mounts `/var/lib/data` (`512M` `tmpfs`) and `/var/log/backend` (`256M` `tmpfs`) for disk-bottleneck-free SQLite, PostgreSQL, Redis, and benchmark logging.
+- **Arch-Style ZRAM + Kernel Tuning**: `S15zram` configures `/dev/zram0` at `100%` physical RAM using `zstd` (`vm.swappiness=180`), while `S16tuning` applies `sysctl.conf` and raises `ulimit -n 65536`.
+- **Modular Addon Images**: Keeps base OS lightweight (`rootfs.squashfs` ~121 MB) while mounting optional read-only addons on demand:
+  - `browser.squashfs` (~104 MB) -> `/opt/firefox` (Firefox ESR)
+  - `backend.squashfs` (~822 MB) -> `/opt/backend` (trimmed OpenJDK JRE via `jlink`, JMeter `5.6.3`, Postman, Bruno `4.4.0`, mitmproxy/mitmweb `12.3.1`, DBeaver CE, DB Browser for SQLite `v3.13.1`, Wireshark `4.6.9`, Grafana `k6 v0.54.0`, `vegeta v12.13.0`, `xh v0.23.1`, `hyperfine v2.0.0`)
+- **Full Arch-Equivalent QA CLI Stack**: Built directly into rootfs via Buildroot — `nmap`/`ncat`/`nping`, `httping`, ApacheBench (`ab`), `stress-ng`, `fio`, `iperf3`, `netcat-openbsd`, `socat`, `mtr`, `bind-tools` (`dig`, `nslookup`), `iftop`, `strace`, `lsof`, `sysstat`, `iotop`, `ncdu`, `postgresql`, `redis`, `sqlite3`, `nginx`, `haproxy`, `zsh`, `tmux`, `git`, and `openssh`.
+
+---
+
+## Architecture Summary
 
 ```mermaid
 flowchart TD
-    subgraph Boot ["1. Boot Phase"]
-        BIOS["BIOS / UEFI"] --> GRUB["Bootloader / GRUB"]
-        GRUB --> Kernel["Linux Kernel"]
-        Kernel --> InitRAM["initramfs script"]
-    end
-
-    subgraph Storage ["2. Stateless Storage Stack"]
-        InitRAM --> Lower["Lower Layer: SquashFS (Read-Only Root)"]
-        InitRAM --> Upper["Upper Layer: tmpfs (RAM Ephemeral)"]
-        Lower & Upper --> Overlay["OverlayFS Union Mount"]
-        Overlay --> SwitchRoot["switch_root /newroot"]
-    end
-
-    subgraph Runtime ["3. Workload & Test Environment"]
-        SwitchRoot --> RamDisk["RAM Disk: /var/lib/data & /var/log"]
-        SwitchRoot --> JRE["Minimal JRE / Native Runtime"]
-        RamDisk & JRE --> BackendApp["Backend Service (:8080)"]
-        SwitchRoot --> TUI["TUI Management Console"]
-    end
+    Boot["QEMU / x86_64 Boot (bzImage + initramfs.cpio.gz)"] --> InitPID1["overlayfs/init (PID 1)"]
+    InitPID1 --> Lower["/mnt/.overlay/lower: rootfs.squashfs (RO zstd)"]
+    InitPID1 --> Upper["/mnt/.overlay/upper: tmpfs (RW 50% RAM)"]
+    Lower & Upper --> Merged["OverlayFS Union Mount -> switch_root /sbin/init"]
+    Merged --> SysInit["BusyBox /etc/init.d/S*"]
+    SysInit --> Mem["S15zram (zstd swap) + S16tuning + S50ramdisk (/var/lib/data, /var/log/backend)"]
+    SysInit --> Addons["S45browser (/opt/firefox) + S46backend (/opt/backend)"]
+    SysInit --> Profile{"headless in /proc/cmdline?"}
+    Profile -- Yes --> CLI["Headless Shell + S50redis + Backend Lab"]
+    Profile -- No --> Desktop["S40xorg + S90desktop (phantom-login -> Fluxbox PhantomDark)"]
 ```
+
+For deep internals, boot sequence details, memory layouts, and Buildroot/kernel configuration specs, see **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ---
 
-## 📂 Repository Structure
+## Documentation
+
+| Document | Description |
+| :--- | :--- |
+| **[Architecture & Technical Reference](docs/ARCHITECTURE.md)** | Kernel config, `overlayfs/init` PID 1 flow, SysVinit boot scripts, ZRAM/RAM Disk tuning, SquashFS addon design, custom C/GTK2 apps |
+| **[User & QA Testing Guide](docs/USER_GUIDE.md)** | Host prerequisites, build pipeline, QEMU options, Backend/Spring Boot deployment, SQLite/Redis/PostgreSQL, Backend Lab TUI, API/Stress/Network tools |
+| **[Contributing Guidelines](CONTRIBUTING.md)** | Gitflow branching model, DCO commit standards, and pre-merge verification checklist |
+| **[Backend Sample Guide](backend-sample/README.md)** | Built-in `PhantomBackendServer.java` (:8080) endpoints & custom Spring Boot JAR instructions |
+
+---
+
+## Repository Layout
 
 ```text
 PhantomOS/
-├── apps/                 # Native GTK2/Cairo desktop apps (phantom-login, phantom-monitor)
-├── configs/              # Buildroot, Kernel, users-table & permission configs
-├── overlayfs/            # Initramfs and stateless OverlayFS mount logic
+├── apps/                 # Custom C/GTK2/X11 apps (phantom-login, phantom-panel, phantom-dock,
+│                         # phantom-overview, phantom-monitor, phantom-settings, phantom-gestures, phantom-bench)
+├── backend-sample/       # Sample Java SQLite+Redis backend (:8080), Spring Boot template, JMeter/k6 plans
+├── configs/              # phantomos_defconfig, linux-fragment.config, users-table.txt, permissions.txt
+├── docs/                 # Technical architecture & user documentation
+├── overlayfs/            # Custom initramfs PID 1 mount script (init) & packager (build-initramfs.sh)
 ├── patches/              # Buildroot host compatibility patches
-├── rootfs-overlay/       # Target filesystem overlay (init scripts, Fluxbox, skel, sudoers)
-│   ├── etc/init.d/       # Init scripts (Xorg, Display Manager, RAM disk, network)
-│   └── opt/tui-menu/     # Terminal UI control dashboard
-├── backend-sample/       # Sample RESTful backend application for load testing
-├── benchmarks/           # Load testing scripts (k6, wrk) and metric collectors
-├── scripts/              # Build, rootfs update, QEMU runner & stateless smoke tests
-└── docs/                 # Architecture notes and benchmarking reports
+├── rootfs-overlay/       # Target filesystem overlay (/etc/init.d/S*, /usr/bin/* wrappers, Fluxbox, Backend Lab TUI)
+└── scripts/              # build-os.sh, fetch-backend.sh, fetch-browser.sh, update-rootfs.sh, run-qemu.sh, test-stateless.sh
 ```
 
 ---
 
-## 🚀 Getting Started
+## Quick Start
 
-### Prerequisites (Host Machine)
-Ensure the following packages are installed on your host system:
-* **Arch Linux:** `sudo pacman -S --needed base-devel git bc rsync ncurses qemu-system-x86`
-* **Ubuntu/Debian:** `sudo apt install build-essential git bc rsync libncurses-dev qemu-system-x86`
+### 1. Host Prerequisites
+* **Arch Linux:** `sudo pacman -S --needed base-devel git bc rsync ncurses qemu-system-x86 jdk-openjdk curl python`
+* **Ubuntu / Debian:** `sudo apt install build-essential git bc rsync libncurses-dev qemu-system-x86 default-jdk curl python3 squashfs-tools`
 
-### Build PhantomOS
+### 2. Build Base OS & Optional Addon Modules
 ```bash
-# Clone the repository
-git clone https://github.com/<username>/PhantomOS.git
-cd PhantomOS
-
-# Run the automated build script
+# Build kernel, initramfs, and rootfs (rootfs.squashfs + rootfs.ext4)
 ./scripts/build-os.sh
-```
 
-### Run on QEMU
-```bash
-# Build optional Firefox ESR addon module (browser.squashfs)
+# Build optional Firefox ESR module -> browser.squashfs
 ./scripts/fetch-browser.sh
 
-# Full Desktop GUI (Display Manager + Fluxbox + VirtIO GPU + Firefox ESR + Intel HDA Audio)
-./scripts/run-qemu.sh
+# Build Backend Runtime + QA Tools module -> backend.squashfs
+./scripts/fetch-backend.sh
+```
 
-# Desktop without browser addon
-./scripts/run-qemu.sh --no-browser
+### 3. Boot & Verify in QEMU
+```bash
+# Full Desktop GUI (1920x1080 VirtIO GPU + Fluxbox + Desktop QA tools)
+./scripts/run-qemu.sh --desktop
 
-# Headless CLI profile (~22MB RAM idle, ~1.7s boot)
+# Headless CLI profile (~1.3-1.5s boot, ~40MB idle RAM)
 ./scripts/run-qemu.sh --headless
 
-# Automated stateless & sudo verification suite
+# Automated stateless OverlayFS, auth & sudo verification suite
 ./scripts/test-stateless.sh
 ```
+
 * **Standard User (`sudo`):** `phantom` / password `phantom`
 * **Administrator:** `root` / password `root`
-* **Port Forwarding:** Host `localhost:8080` forwarded to VM `8080`
+* **Host Port Forwarding:** Host `localhost:8080` forwards to VM `:8080`
 
 ---
 
-## 📄 License
+## License
+
 This project is open-source under the [MIT License](LICENSE).

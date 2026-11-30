@@ -40,7 +40,11 @@ venv/
 *.tmp
 *.swp
 *~
+.~lock.*
 .DS_Store
+
+# Local reports & office artifacts
+docs/*.docx
 
 # IDE Configurations
 .idea/
